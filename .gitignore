@@ -1,0 +1,81 @@
+# ============================================================
+# SeekCytometer V3 —— 顶层 .gitignore
+# 原则：只提交「源码 + 重新生成工程的脚本」；
+#       IDE 工程 / workspace / 构建产物一律忽略。
+# ============================================================
+
+# ---- 顶层 IDE 工程 / 构建产物（核心：源码与工程分离） ----
+/build/
+
+# ---- 发布产物（如需入库走 git-lfs，见 .gitattributes） ----
+/release/
+
+# ---- 操作系统 / 编辑器 ----
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.cache/
+
+# ---- Vivado ----
+*.jou
+*.log
+.Xil/
+*.runs/
+*.gen/
+*.hw/
+*.sim/
+.sim/
+ip_user_files/
+NAG
+vivado_*.str
+vivado.jou
+vivado.log
+hs_err_pid*.log
+*.wcfg
+
+# ---- Vitis / XSDK ----
+Debug/
+Release/
+.settings/
+.metadata/
+RemoteSystemsTempFiles/
+*.elf
+*.map
+
+# ---- Qt / QtCreator ----
+*.pro.user
+*.pro.user.*
+*.qbs.user
+*.qbs.user.*
+CMakeLists.txt.user
+build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+Makefile.*
+*.o
+*.so
+*.so.*
+*.a
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+_autogen/
+
+# ---- STM32CubeIDE / CubeMX（mcu/ 下可再生的生成代码） ----
+mcu/*/Drivers/
+mcu/*/Middlewares/
+mcu/*/.project
+mcu/*/.cproject
+mcu/*/*.launch
+
+# ---- 通用 ----
+*.tmp
+*.bak
+*.orig

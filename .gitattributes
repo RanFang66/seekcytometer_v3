@@ -1,0 +1,17 @@
+# ============================================================
+# SeekCytometer V3 —— git-lfs 规则
+# 首次需要 LFS 时：`git lfs install` 并取消下面注释。
+# 原则：发布产物（位流/固件/安装包）与大型文档不进普通 git，
+#       走 LFS 或外部 artifact 存储。
+# ============================================================
+
+# ---- 发布产物 ----
+# release/**/*.bit filter=lfs diff=lfs merge=lfs -text
+# release/**/*.elf filter=lfs diff=lfs merge=lfs -text
+# release/**/*.bin filter=lfs diff=lfs merge=lfs -text
+# release/**/*.img filter=lfs diff=lfs merge=lfs -text
+# release/**/*.xsa filter=lfs diff=lfs merge=lfs -text
+# release/**/*.deb filter=lfs diff=lfs merge=lfs -text
+
+# ---- 大型文档 / 数据 ----
+# *.pdf filter=lfs diff=lfs merge=lfs -text
