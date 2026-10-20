@@ -10,6 +10,12 @@
 # ---- 发布产物（如需入库走 git-lfs，见 .gitattributes） ----
 /release/
 
+# ---- Python（tools/codegen 等脚本专用 venv） ----
+.venv/
+__pycache__/
+*.pyc
+.eggs/
+
 # ---- 操作系统 / 编辑器 ----
 .DS_Store
 Thumbs.db
