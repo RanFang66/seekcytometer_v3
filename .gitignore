@@ -10,6 +10,9 @@
 # ---- 发布产物（如需入库走 git-lfs，见 .gitattributes） ----
 /release/
 
+# ---- 参考资料（器件 datasheet / 论文 / 竞品资料，不入库） ----
+/reference/
+
 # ---- Python（tools/codegen 等脚本专用 venv） ----
 .venv/
 __pycache__/

@@ -95,13 +95,13 @@ seekcytometer_v3/
 │   ├── test/                     #   Qt Test / GoogleTest
 │   └── CMakeLists.txt            #   顶层构建入口
 │
-├── mcu/                          # 外围 MCU（改进点7：统一框架）
+├── mcu/                          # 外围 MCU（改进点7：统一框架；各从站只保留业务逻辑 + .ioc + Core/ 用户代码）
 │   ├── common/                   #   统一 HAL 抽象、协议、bootloader
-│   ├── led/                      #   各从站只保留业务逻辑 + .ioc + Core/ 用户代码
-│   ├── motor/
-│   ├── adc-comm/
-│   ├── pzt/
-│   └── mfc/
+│   ├── pmt-gateway/              #   PMT 增益/参考 DAC + Modbus 网关（原 adc-comm）
+│   ├── motion/                   #   电机/运动 + 激光/LED 功率 + 温控（原 motor）
+│   ├── fluidics/                 #   微流控 5 路压力控制（原 mfc）
+│   ├── pzt/                      #   PZT 分选执行
+│   └── led-lock/                 #   LED 指示 + 电磁锁（原 led）
 │
 ├── tools/                        # 代码生成、构建/发布脚本
 │   └── codegen/                  #   contracts/schema → 各语言产物（改进点1核心）

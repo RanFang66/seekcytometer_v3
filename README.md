@@ -9,7 +9,7 @@
 | `fpga/` | PL | 数据采集 / 滤波 / 信号分析 / 测速 / 分选判断 / 驱动信号生成（Vivado / Verilog） |
 | `ps/` | PS | 寄存器配置、数据搬运、TCP 通信（Vitis，裸机或 FreeRTOS + lwIP） |
 | `host/` | 上位机 | Qt（QML 前端 + C++ 业务内核） |
-| `mcu/` | 外围 MCU | 多块 STM32（LED / 电机 / ADC 通信 / PZT / MFC） |
+| `mcu/` | 外围 MCU | 多块 STM32（pmt-gateway / motion / fluidics / pzt / led-lock） |
 | `contracts/` | 接口契约 | 寄存器表 / 协议 / 错误码单一事实来源，自动生成四层代码 |
 
 ## 规划文档（入口）
