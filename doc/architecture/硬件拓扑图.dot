@@ -1,0 +1,68 @@
+// SeekCytometer V3 硬件拓扑图（Graphviz DOT 源）
+// 渲染：dot -Tsvg 硬件拓扑图.dot -o 硬件拓扑图.svg
+digraph SeekCytometerV3 {
+    rankdir=TB;
+    graph [fontname="Noto Sans CJK SC", fontsize=16, label="SeekCytometer V3 硬件拓扑图", labelloc=t, pad=0.4];
+    node  [fontname="Noto Sans CJK SC", fontsize=11, shape=box, style="rounded,filled"];
+    edge  [fontname="Noto Sans CJK SC", fontsize=10, color="#555555"];
+
+    // ================= 上位机 =================
+    PC [label="上位机 PC（Qt HMI）\n数据管理 · 门控分析 · 显示 · 数据库\nModbus 主机 + TCP 客户端", fillcolor="#fff3cd"];
+
+    // ================= FPGA =================
+    subgraph cluster_fpga {
+        label="FPGA 核心板（ALINX AXU2CGB · XCZU2CG）";
+        style="rounded";
+        color="#5b9bd5";
+        PS [label="PS（ARM）\n2× Cortex-A53 + 2× Cortex-R5\n裸机/FreeRTOS + lwIP\n寄存器配置 · 数据搬运 · TCP 通信", fillcolor="#cfe2ff"];
+        PL [label="PL（可编程逻辑）\nAD7606C-18 采集 → 滤波 → 特征提取\n→ 测速 → 门控判决 → PZT 触发信号生成", fillcolor="#cfe2ff"];
+        PS -> PL [label=" AXI（寄存器/事件数据） ", dir=both, color="#5b9bd5"];
+    }
+
+    // ================= 外围 MCU =================
+    subgraph cluster_mcu {
+        label="外围 MCU（Modbus-RTU 115200 8N1）";
+        style="rounded,dashed";
+        color="#999999";
+        GW [label="pmt-gateway（F405RGT6 · FreeRTOS）\nModbus 网关\nPMT 增益/参考 DAC（2× DAC8568）", fillcolor="#d4edda"];
+        MO [label="motion（F407VET6 · FreeRTOS）\n搅拌(HR4988) · 密封(AT8236) · X/Y/Z(NiMotion)\n激光 + LED 功率 · 温控(NTC×4)", fillcolor="#d4edda"];
+        FL [label="fluidics（F405RGT6 · FreeRTOS）\n5 路液路压力 PID\n比例阀×5 + 电磁阀×5 + HSC×6", fillcolor="#d4edda"];
+        PZ [label="pzt（F405RGT6 · 裸机）\nPZT 自动压紧 + DC-DC 高压\n电压/电流/应变片采集", fillcolor="#d4edda"];
+        LL [label="led-lock（F030F4P6 · 裸机）\nRGB 状态灯（TLC5957）+ 电磁锁", fillcolor="#d4edda"];
+    }
+
+    // ================= 执行/传感负载 =================
+    subgraph cluster_loads {
+        label="执行 / 传感负载";
+        style="rounded,dashed";
+        color="#b3b3b3";
+        PMT     [label="PMT H9305 ×8\n（2×FSC + SSC + 5×荧光）", fillcolor="#fde2e4"];
+        PZTA    [label="PZT 执行器 PC4QQ ×2", fillcolor="#fde2e4"];
+        PZTDRV  [label="PZT 驱动板\n互补 H 桥驱动（边沿触发）", fillcolor="#fde2e4"];
+        MOTORS  [label="NiMotion X/Y/Z 电机\n密封电机(AT8236) · 搅拌电机(HR4988)\n激光×2 · LED 照明 · NTC×4 + 风扇", fillcolor="#fde2e4"];
+        FLUID   [label="比例阀×5 · 电磁阀×5\nHSC 压力传感器×6", fillcolor="#fde2e4"];
+        PZTLOAD [label="PZT 压紧电机×2\nDC-DC 高压", fillcolor="#fde2e4"];
+        LEDLOAD [label="RGB LED×16 · 电磁锁", fillcolor="#fde2e4"];
+        CAM     [label="相机 JHUM504s", fillcolor="#fde2e4"];
+    }
+
+    // ================= 通信链路（控制/数据平面） =================
+    PC -> PS    [label=" 以太网 TCP "];
+    PC -> GW    [label=" USB 串口 · Modbus (0x11) "];
+    PC -> CAM   [label=" USB3.0 "];
+    GW -> MO    [label=" RS-485 (0x22) "];
+    GW -> FL    [label=" RS-485 (0x33) "];
+    GW -> PZ    [label=" RS-485 (0x44) "];
+    GW -> LL    [label=" RS-485 (0x55) "];
+
+    // ================= 信号/负载链路 =================
+    PMT -> PL     [label=" 8ch 模拟信号 "];
+    PL -> PZTDRV  [label=" 触发方波 "];
+    PZTDRV -> PZTA [label=" 互补驱动×2 "];
+    GW -> PMT     [label=" 增益 Vcont ", style=dashed];
+    MO -> MOTORS  [label=" 控制/驱动 "];
+    FL -> FLUID   [label=" 控制/采集 "];
+    PZ -> PZTLOAD [label=" 控制/采集 "];
+    PZ -> PZTA    [label=" DC-DC 高压 + 压紧 ", style=dashed];
+    LL -> LEDLOAD [label=" 控制 "];
+}

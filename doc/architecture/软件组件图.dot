@@ -1,0 +1,101 @@
+// SeekCytometer V3 软件组件图（逻辑视图 · Graphviz DOT 源）
+// 渲染：dot -Tsvg 软件组件图.dot -o 软件组件图.svg
+digraph SeekCytometerV3Software {
+    rankdir=TB;
+    graph [fontname="Noto Sans CJK SC", fontsize=16, label="SeekCytometer V3 软件组件图（逻辑视图）", labelloc=t, pad=0.4, nodesep=0.45, ranksep=0.55];
+    node  [fontname="Noto Sans CJK SC", fontsize=10, shape=box, style="rounded,filled"];
+    edge  [fontname="Noto Sans CJK SC", fontsize=9, color="#555555"];
+
+    // ================= contracts（跨层，单一事实来源）=================
+    CONTRACTS [label="contracts（单一事实来源）\nschema/*.yaml → tools/codegen\n→ generated/（Verilog / C / C++ / QML）", fillcolor="#e6d8f2"];
+
+    // ================= 上位机 host =================
+    subgraph cluster_host {
+        label="host（上位机 · Qt）";
+        style="rounded";
+        color="#f0ad4e";
+        UI [label="UI（QML）\nviews · charts · gating\npopulation · compensation · status", fillcolor="#fff3cd"];
+        CORE [label="业务核心（C++，UI 无关）\napp · transport · instrument\nacquisition · analysis · model\nstorage · export · workflow · config", fillcolor="#ffe69c"];
+        UI -> CORE [label=" 信号/槽 ", dir=both, color="#f0ad4e"];
+    }
+
+    // ================= PS =================
+    subgraph cluster_ps {
+        label="ps（Cortex-A53 · FreeRTOS + lwIP）";
+        style="rounded";
+        color="#5b9bd5";
+        PS_COMM [label="tcp_server · proto_codec · handshake\n（命令 / 事件 / 状态 / 版本握手）", fillcolor="#cfe2ff"];
+        PS_CTRL [label="boot · reg_service · sysmon\n（启动 / 寄存器配置 / 状态汇总）", fillcolor="#cfe2ff"];
+        PS_DATA [label="dma_ctrl · event_buffer\n（DMA 搬运 / 事件缓冲）", fillcolor="#cfe2ff"];
+    }
+
+    // ================= PL（硬实时流水线）=================
+    subgraph cluster_pl {
+        label="fpga（PL · 硬实时信号链）";
+        style="rounded";
+        color="#5b9bd5";
+        { rank=same; PL_ACQ; PL_SIG; PL_FEAT; PL_DEC; PL_TRIG; }
+        PL_ACQ  [label="采集 / 滤波\nadc_capture · ch_filter", fillcolor="#cfe2ff"];
+        PL_SIG  [label="基线 / 脉冲\nbaseline_est · pulse_detect", fillcolor="#cfe2ff"];
+        PL_FEAT [label="特征 / 测速\nfeature_extract · velocity_calc", fillcolor="#cfe2ff"];
+        PL_DEC  [label="判决 / 延时\ngate_engine · sort_delay", fillcolor="#cfe2ff"];
+        PL_TRIG [label="PZT 触发\npzt_trigger", fillcolor="#cfe2ff"];
+        PL_CTRL [label="axi_ctrl\nAXI-Lite 寄存器\n（门控/延时/触发参数）", fillcolor="#dbe7fb"];
+        PL_DMA  [label="dma_event\n事件数据 DMA 输出", fillcolor="#dbe7fb"];
+
+        PL_ACQ -> PL_SIG -> PL_FEAT -> PL_DEC -> PL_TRIG [color="#5b9bd5"];
+        PL_CTRL -> PL_ACQ [label=" 参数 ", style=dashed, color="#5b9bd5"];
+        PL_CTRL -> PL_DEC [label=" 门控/延时 ", style=dashed, color="#5b9bd5"];
+        PL_CTRL -> PL_TRIG [label=" 触发参数 ", style=dashed, color="#5b9bd5"];
+        PL_DEC -> PL_DMA [label=" 特征+判决 ", color="#5b9bd5"];
+    }
+
+    // ================= 外围 MCU =================
+    subgraph cluster_mcu {
+        label="mcu（外围 · Modbus-RTU 115200 8N1）";
+        style="rounded,dashed";
+        color="#5cb85c";
+        GW [label="pmt-gateway（F405RGT6）\nModbus 网关 + PMT 增益 DAC", fillcolor="#d4edda"];
+        MO [label="motion（F407VET6）\n电机 · 激光/LED · 温控 PID", fillcolor="#d4edda"];
+        FL [label="fluidics（F405RGT6）\n5 路压力 PID", fillcolor="#d4edda"];
+        PZ [label="pzt（F405RGT6）\nPZT 压紧 · 高压", fillcolor="#d4edda"];
+        LL [label="led-lock（F030F4P6）\nRGB 状态灯 · 电磁锁", fillcolor="#d4edda"];
+    }
+
+    // ================= 硬件边界（上下文）=================
+    subgraph cluster_boundary {
+        label="硬件边界（上下文）";
+        style="rounded,dashed";
+        color="#b3b3b3";
+        PMT [label="PMT×8\n2×FSC + SSC + 5×荧光", fillcolor="#fde2e4"];
+        PZTDRV [label="PZT 驱动板\n互补 H 桥（边沿触发）", fillcolor="#fde2e4"];
+        LOADS [label="执行器 / 传感器\n阀 · 电机 · 温控 · 灯 · 门锁", fillcolor="#fde2e4"];
+        CAM [label="相机 JHUM504s", fillcolor="#fde2e4"];
+    }
+
+    // ================= 契约生成（虚线）=================
+    CONTRACTS -> UI   [label=" 生成/引用 ", style=dashed, color="#8a63b5"];
+    CONTRACTS -> PS_COMM [label=" 生成/引用 ", style=dashed, color="#8a63b5"];
+    CONTRACTS -> PL_CTRL [label=" 生成/引用 ", style=dashed, color="#8a63b5"];
+    CONTRACTS -> GW   [label=" 生成/引用 ", style=dashed, color="#8a63b5"];
+
+    // ================= 层间通信 =================
+    CORE -> PS_COMM [label=" 以太网 TCP\n命令/事件/状态 ", dir=both, color="#d9534f"];
+    PS_CTRL -> PL_CTRL [label=" AXI-Lite 寄存器 ", dir=both, color="#5b9bd5"];
+    PL_DMA -> PS_DATA [label=" AXI DMA\n事件流 ", color="#5b9bd5"];
+
+    CORE -> GW [label=" USB 串口 · Modbus (0x11) ", color="#5cb85c"];
+    GW -> MO [label=" RS-485 (0x22) ", color="#5cb85c"];
+    GW -> FL [label=" RS-485 (0x33) ", color="#5cb85c"];
+    GW -> PZ [label=" RS-485 (0x44) ", color="#5cb85c"];
+    GW -> LL [label=" RS-485 (0x55) ", color="#5cb85c"];
+
+    // ================= 硬件边界连接 =================
+    PMT -> PL_ACQ [label=" 8ch 模拟 ", color="#b3b3b3"];
+    PL_TRIG -> PZTDRV [label=" 触发方波 ", color="#b3b3b3"];
+    MO -> LOADS [label=" 控制/采集 ", color="#b3b3b3"];
+    FL -> LOADS [label=" 控制/采集 ", color="#b3b3b3"];
+    PZ -> LOADS [label=" 控制/采集 ", color="#b3b3b3"];
+    LL -> LOADS [label=" 控制 ", color="#b3b3b3"];
+    CAM -> CORE [label=" USB3.0 ", color="#b3b3b3"];
+}
