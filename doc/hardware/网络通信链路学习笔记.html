@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络通信链路学习笔记 —— 从应用层到网线</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent2: #0891b2;
+    --green: #059669;
+    --orange: #d97706;
+    --purple: #7c3aed;
+    --border: #e5e7eb;
+    --code-bg: #f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0891b2 100%);
+    color: #fff;
+    padding: 48px 24px 40px;
+    text-align: center;
+  }
+  header.hero h1 { margin: 0 0 12px; font-size: 32px; letter-spacing: 1px; }
+  header.hero p { margin: 0; opacity: .92; font-size: 15px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px 60px; }
+  nav.toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: -20px auto 32px;
+    max-width: 960px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.05);
+  }
+  nav.toc h2 { margin: 0 0 10px; font-size: 16px; color: var(--accent); }
+  nav.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 32px; }
+  nav.toc li { margin: 4px 0; font-size: 14px; }
+  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  h2 {
+    font-size: 24px;
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+  }
+  h3 { font-size: 19px; margin: 28px 0 12px; color: var(--accent2); }
+  h4 { font-size: 16px; margin: 20px 0 8px; }
+  p { margin: 10px 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+    background: var(--card);
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #eff6ff; font-weight: 600; }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  pre code { background: none; border: none; color: inherit; padding: 0; }
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0;
+  }
+  .flow .node {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    font-size: 13px;
+    min-width: 110px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .flow .node b { display: block; font-size: 14px; }
+  .flow .node small { color: var(--muted); display: block; margin-top: 2px; }
+  .flow .arrow { font-size: 20px; color: var(--muted); }
+  .tag {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    margin-right: 6px;
+  }
+  .tag.mac { background: var(--accent); }
+  .tag.phy { background: var(--accent2); }
+  .tag.mgmt { background: var(--orange); }
+  .tag.media { background: var(--purple); }
+  .tag.soft { background: var(--green); }
+  .callout {
+    border-left: 4px solid var(--orange);
+    background: #fffbeb;
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 16px 0;
+  }
+  .callout.blue { border-color: var(--accent); background: #eff6ff; }
+  .callout.green { border-color: var(--green); background: #ecfdf5; }
+  .note { color: var(--muted); font-size: 13px; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 30px 0 40px;
+  }
+  @media (max-width: 720px) {
+    nav.toc ol { columns: 1; }
+    .flow { flex-direction: column; align-items: stretch; }
+    .flow .arrow { text-align: center; transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>网络通信链路学习笔记</h1>
+  <p>从应用层到网线：软件协议栈 · MAC(GEM) · PHY · RGMII · MDIO · 变压器 · RJ45</p>
+  <p style="margin-top:8px;font-size:13px;opacity:.85">结合 Zynq UltraScale+ MPSoC（XCZU2CG）GEM3 + KSZ9031RNX 千兆以太网实例</p>
+</header>
+
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#overview">一、网络通信链路全景</a></li>
+    <li><a href="#layers">二、分层模型：OSI 与 TCP/IP</a></li>
+    <li><a href="#datapath">三、数据从应用到网线的旅程</a></li>
+    <li><a href="#software">四、环节①：软件协议栈（TCP/IP / lwIP）</a></li>
+    <li><a href="#mac">五、环节②：MAC —— GEM</a></li>
+    <li><a href="#interface">六、环节③：MII / RGMII 接口</a></li>
+    <li><a href="#phy">七、环节④：PHY —— KSZ9031</a></li>
+    <li><a href="#mdio">八、环节⑤：MDIO 管理接口</a></li>
+    <li><a href="#magnetics">九、环节⑥：网络变压器与 RJ45</a></li>
+    <li><a href="#instance">十、本项目的实际接线</a></li>
+    <li><a href="#txrx">十一、收发数据流程全解析</a></li>
+    <li><a href="#debug">十二、常见故障排查</a></li>
+    <li><a href="#glossary">十三、术语表</a></li>
+  </ol>
+</nav>
+
+<div class="wrap">
+
+<h2 id="overview">一、网络通信链路全景</h2>
+<p>一块板子要"上网"，从 CPU 里的应用程序，到最后通过网线把比特发出去，中间要经过一长串环节。用一句话概括：</p>
+<div class="card">
+  <p style="margin:0"><b>应用数据 → 软件协议栈（TCP/IP）→ 网卡控制器（MAC/GEM）→ 接口（RGMII）→ 物理层芯片（PHY）→ 网络变压器 → RJ45 插座 → 网线</b></p>
+</div>
+<p>每个环节各司其职，共同完成"把逻辑上的数据包变成线上真实的高低电平"这一件事。下面这张图是整体链路：</p>
+<div class="flow">
+  <div class="node"><b>应用层</b><small>HTTP / MQTT / 自定义</small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>TCP / UDP</b><small>传输层</small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>IP</b><small>网络层</small></div>
+  <div class="arrow">→</div>
+  <div class="node" style="border-color:var(--accent)"><b>MAC (GEM)</b><small>数据链路层</small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>RGMII</b><small>MAC↔PHY 接口</small></div>
+  <div class="arrow">→</div>
+  <div class="node" style="border-color:var(--accent2)"><b>PHY (KSZ9031)</b><small>物理层</small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>变压器</b><small>隔离/耦合</small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>RJ45</b><small>连接器</small></div>
+</div>
+<p class="note">其中 MAC 和 PHY 是最容易混淆、也是硬件调试最常出问题的两个环节，后面会重点展开。</p>
+
+<h2 id="layers">二、分层模型：OSI 与 TCP/IP</h2>
+<p>网络通信是严格分层的，每一层只和上下相邻层打交道，各层职责清晰。先看两个经典模型：</p>
+<table>
+  <tr><th>OSI 七层</th><th>TCP/IP 四层</th><th>典型内容</th><th>对应硬件/软件</th></tr>
+  <tr><td>7 应用层</td><td rowspan="3">应用层</td><td>HTTP、FTP、MQTT、自定义协议</td><td>你的应用程序</td></tr>
+  <tr><td>6 表示层</td><td>数据加密、编码转换</td><td rowspan="3">软件协议栈（lwIP 等）</td></tr>
+  <tr><td>5 会话层</td><td>会话管理</td></tr>
+  <tr><td>4 传输层</td><td>传输层</td><td>TCP（可靠）、UDP（快速）</td><td rowspan="2">软件协议栈</td></tr>
+  <tr><td>3 网络层</td><td>网络层</td><td>IP 地址、路由、ARP</td></tr>
+  <tr><td>2 数据链路层</td><td>链路层</td><td><b>以太网帧、MAC 地址、CRC 校验</b></td><td><b>MAC（GEM）</b></td></tr>
+  <tr><td>1 物理层</td><td>物理层</td><td><b>比特流、电平、编码、时钟恢复</b></td><td><b>PHY（KSZ9031）</b></td></tr>
+</table>
+<div class="callout blue">
+  <b>要点：</b>以太网通信发生在 <b>链路层（MAC）</b> 和 <b>物理层（PHY）</b>。MAC 负责"数据帧"的逻辑组织（谁发给谁、怎么校验），PHY 负责"比特"的物理传输（电信号、编码、线路协商）。你项目里的 <b>GEM3 = MAC</b>，<b>KSZ9031 = PHY</b>。
+</div>
+
+<h2 id="datapath">三、数据从应用到网线的旅程</h2>
+<p>发送数据时，数据是"逐层打包"（封装）的，每一层加上自己的头信息：</p>
+<pre><code>应用数据 "Hello"
+   ↓ 传输层加头
+[TCP头 | Hello]                         ← TCP 段（Segment）
+   ↓ 网络层加头
+[IP头 | TCP头 | Hello]                  ← IP 数据报（Datagram）
+   ↓ 链路层加头尾
+[以太网头 | IP头 | TCP头 | Hello | FCS]  ← 以太网帧（Frame），FCS 是 CRC 校验
+   ↓ 物理层编码后送上线路
+1010011010...                           ← 比特流（Bits）</code></pre>
+<p>接收时反向"逐层拆包"，每层校验并去掉自己的头，最终把 "Hello" 交给应用。</p>
+<div class="callout green">
+  <b>关键点：</b>MAC 层处理的是"帧"（带 MAC 地址和 CRC），PHY 层处理的是"比特"（电平/编码）。这也是为什么调试时要分清"MAC 读不到 PHY"还是"PHY 本身不通"——两者是不同的层次。
+</div>
+
+<h2 id="software">四、环节①：软件协议栈（TCP/IP / lwIP）</h2>
+<p><span class="tag soft">软件</span></p>
+<p>协议栈是跑在 CPU 上的软件，负责 TCP/IP 全套逻辑：分片重组、重传、校验和、连接管理、ARP（IP↔MAC 映射）等。嵌入式里常用 <b>lwIP</b>（轻量级 IP 协议栈），它把数据包准备好后，交给网卡驱动（MAC 驱动）发送。</p>
+<ul>
+  <li><b>TCP</b>：面向连接、可靠（三次握手、确认重传），适合传输必须完整的数据。</li>
+  <li><b>UDP</b>：无连接、尽力而为（不保证到达），适合实时/广播类数据。</li>
+  <li><b>IP</b>：负责跨网络寻址（IP 地址），并决定走哪条路由。</li>
+  <li><b>ARP</b>：在同一网段内，把目标 IP 地址解析成对应的 MAC 地址。</li>
+</ul>
+<div class="callout">
+  <b>和硬件的边界：</b>协议栈最终会调用网卡驱动的"发送一个帧"接口（如 <code>low_level_output()</code>），把一整个以太网帧交给 MAC 硬件。协议栈本身不关心下面到底是 GEM 还是别的 MAC，也不关心是 100M 还是 1000M——那些是 MAC/PHY 的事。
+</div>
+
+<h2 id="mac">五、环节②：MAC —— GEM</h2>
+<p><span class="tag mac">MAC / 数据链路层</span></p>
+<p><b>MAC（Media Access Control，媒体访问控制）</b>是"网卡控制器"，在 Zynq UltraScale+ 里叫 <b>GEM（Gigabit Ethernet MAC）</b>，内嵌在 PS（处理器系统）里，本项目用的是 <b>GEM3</b>。</p>
+<p>MAC 的职责：</p>
+<ul>
+  <li><b>组帧/拆帧</b>：给上层数据加上以太网帧头（目的 MAC、源 MAC、类型）和帧尾（CRC 校验 FCS），或反向拆解。</li>
+  <li><b>MAC 地址</b>：每个网卡有全球唯一的 48 位 MAC 地址，帧头里要填"发给谁"和"我是谁"。</li>
+  <li><b>CRC 校验</b>：发送时计算、接收时校验，保证帧的完整性。</li>
+  <li><b>收发 FIFO/DMA</b>：通过 DMA 把帧搬进搬出内存，CPU 不逐字节参与。</li>
+  <li><b>流量控制</b>：全双工下可发/收 PAUSE 帧做流控。</li>
+</ul>
+<p>MAC 本身只处理"数字帧"，它输出的是一组并行的数字信号（数据和时钟），这些信号还不能直接上电缆，需要 PHY 做进一步处理。</p>
+<div class="callout blue">
+  <b>MAC 和 PHY 的分工一句话：</b>MAC 管"帧"（逻辑），PHY 管"比特"（物理）。MAC 不关心电信号长什么样，PHY 不关心帧里是不是 TCP 还是 UDP。
+</div>
+
+<h2 id="interface">六、环节③：MII / RGMII 接口</h2>
+<p><span class="tag mac">MAC↔PHY 接口</span></p>
+<p>MAC 和 PHY 之间用标准接口连接。最古老的是 <b>MII</b>（Media Independent Interface），后来发展出各种变体。本项目用的是 <b>RGMII</b>（Reduced Gigabit MII）。</p>
+<table>
+  <tr><th>接口</th><th>数据线</th><th>时钟</th><th>速率</th><th>特点</th></tr>
+  <tr><td>MII</td><td>4 bit 收发</td><td>25 MHz</td><td>100M</td><td>引脚多（16 根），老标准</td></tr>
+  <tr><td>GMII</td><td>8 bit 收发</td><td>125 MHz</td><td>1000M</td><td>引脚很多（24 根）</td></tr>
+  <tr><td><b>RGMII</b></td><td><b>4 bit 收发</b></td><td><b>125 MHz，双沿（DDR）</b></td><td><b>1000M</b></td><td><b>引脚少（12 根），常用</b></td></tr>
+  <tr><td>SGMII</td><td>1 对差分串行</td><td>—</td><td>1000M</td><td>串行，走高速差分对</td></tr>
+</table>
+<h4>RGMII 信号明细（本项目 GEM3 ↔ KSZ9031）</h4>
+<table>
+  <tr><th>信号</th><th>方向（MAC 视角）</th><th>作用</th></tr>
+  <tr><td>TXD[3:0]</td><td>MAC → PHY</td><td>发送数据（4 bit）</td></tr>
+  <tr><td>TX_CTL（TX_EN）</td><td>MAC → PHY</td><td>发送使能/控制</td></tr>
+  <tr><td>TX_CLK（GTX_CLK）</td><td>MAC → PHY</td><td>发送时钟 125MHz</td></tr>
+  <tr><td>RXD[3:0]</td><td>PHY → MAC</td><td>接收数据（4 bit）</td></tr>
+  <tr><td>RX_CTL（RX_DV）</td><td>PHY → MAC</td><td>接收有效/控制</td></tr>
+  <tr><td>RX_CLK</td><td>PHY → MAC</td><td>接收时钟 125MHz</td></tr>
+</table>
+<div class="callout">
+  <b>RGMII 的巧妙之处：</b>4 根数据线不够传 8 bit，于是 RGMII 在时钟的<b>上升沿和下降沿都传数据</b>（DDR，双沿采样），等效 8 bit。所以 1000M 只需要 4 根数据线 + 时钟 + 控制。这也是为什么叫 "Reduced"（精简）。
+</div>
+
+<h2 id="phy">七、环节④：PHY —— KSZ9031</h2>
+<p><span class="tag phy">PHY / 物理层</span></p>
+<p><b>PHY（Physical Layer Transceiver，物理层收发器）</b>负责把 MAC 给的数字信号，转换成能在网线上传输的模拟/编码信号（反之亦然）。本项目用的是 Microchip 的 <b>KSZ9031RNX</b>（千兆 PHY）。</p>
+<p>PHY 的职责：</p>
+<ul>
+  <li><b>编码/解码</b>：1000M 用 <b>PAM-5</b>（五电平脉冲幅度调制）+ 4D 编码，100M 用 4B/5B，10M 用曼彻斯特编码——把数字比特变成适合传输的波形。</li>
+  <li><b>自协商（Auto-Negotiation）</b>：上电后和对端协商速率（10/100/1000M）和双工模式（半/全双工）。</li>
+  <li><b>链路检测</b>：检测网线是否插上、对端是否在线（Link Up/Down）。</li>
+  <li><b>时钟恢复</b>：从接收信号中恢复出时钟。</li>
+  <li><b>MDI 接口</b>：提供网线侧的差分信号对（BI_DA/DB/DC/DD），连接变压器。</li>
+  <li><b>内部 1.2V LDO</b>：可从 3.3V 生成核心 1.2V（本项目直接外部供 1.2V，LDO 引脚悬空）。</li>
+</ul>
+<p>PHY 需要一个 <b>25MHz 参考时钟</b>（本项目是 X4 晶振接到 XI/XO 脚），没有这个时钟 PHY 完全不工作——这也正是之前排查"PHY 不应答"时重点怀疑晶振的原因。</p>
+<div class="callout blue">
+  <b>怎么理解 PHY 的位置：</b>PHY 是"数字世界"和"模拟世界"的分界线。它的 MAC 侧是数字的 RGMII 信号，它的网线侧是模拟的差分信号（经过变压器后到 RJ45）。PHY 还内置了模拟前端（AFE）、均衡器、回声消除等。
+</div>
+
+<h2 id="mdio">八、环节⑤：MDIO 管理接口</h2>
+<p><span class="tag mgmt">管理接口</span></p>
+<p>除了传输数据，MAC 还需要"管理"PHY——比如配置自协商、读取链路状态、读取 PHY 型号。这就是 <b>MDIO（Management Data I/O）</b> 接口的用途。</p>
+<p>MDIO 是两线接口：</p>
+<table>
+  <tr><th>信号</th><th>作用</th></tr>
+  <tr><td><b>MDC</b></td><td>管理时钟（Management Data Clock），由 MAC 提供</td></tr>
+  <tr><td><b>MDIO</b></td><td>管理数据（双向，需要上拉电阻）</td></tr>
+</table>
+<h4>MDIO 帧格式（Clause 22，读操作）</h4>
+<pre><code>前导码 32bit 全1 | ST(01) | OP(10=读) | PHYAD[4:0] | REGAD[4:0] | TA | DATA[15:0]
+   ↓                              ↓
+ 32 个 1                      PHY 地址(本项目=4)  寄存器地址</code></pre>
+<p>通过 MDIO 可以读写 PHY 内部寄存器，最常用的几个：</p>
+<table>
+  <tr><th>寄存器</th><th>名称</th><th>作用</th></tr>
+  <tr><td>reg0</td><td>BMCR</td><td>基本控制（复位、自协商使能、速率设置）</td></tr>
+  <tr><td>reg1</td><td>BMSR</td><td>基本状态（bit2 = 链路状态，能力位）</td></tr>
+  <tr><td>reg2</td><td>PHYID1</td><td>PHY 厂商 ID 高 16 位（KSZ9031 = 0x0022）</td></tr>
+  <tr><td>reg3</td><td>PHYID2</td><td>PHY 型号 ID 低 16 位（KSZ9031 = 0x1622）</td></tr>
+</table>
+<div class="callout">
+  <b>调试利器：</b>能不能通过 MDIO 读到 <code>reg2 = 0x0022</code>，是判断"MAC↔PHY 管理通路是否正常"的金标准。读到了说明 MDC/MDIO 连线、PHY 供电、PHY 时钟、PHY 复位都正常；读不到则要逐项排查。
+</div>
+<div class="callout blue">
+  <b>本项目踩过的坑：</b>GEM3 硬件 MDIO 在这个板子上不可用（MAN 一直 busy），后来用 <b>GPIO 软件位翻转</b> MDC/MDIO 才读到 PHY。同时发现 PHY 的 MDIO 地址是 <b>4</b>（不是常见的 0 或 1），这两点是后续驱动配置必须注意的。
+</div>
+
+<h2 id="magnetics">九、环节⑥：网络变压器与 RJ45</h2>
+<p><span class="tag media">物理介质</span></p>
+<p>PHY 出来的差分信号，不能直接连到 RJ45 上——中间要经过<b>网络变压器（Magnetics）</b>。</p>
+<table>
+  <tr><th>环节</th><th>作用</th></tr>
+  <tr><td><b>网络变压器</b></td><td>① 电气隔离（防雷击/静电）；② 共模抑制（滤除共模噪声）；③ 电平/阻抗匹配；④ 隔直（PHY 和线缆间无直流耦合）</td></tr>
+  <tr><td><b>RJ45 插座</b></td><td>标准 8P8C 连接器，提供网线的物理插接</td></tr>
+  <tr><td><b>网线（双绞线）</b></td><td>4 对双绞线，1000M 用满 4 对，100M 用 2 对；双绞结构本身就能抗干扰</td></tr>
+</table>
+<p>PHY 的 MDI 差分对经过变压器后接 RJ45，最后通过网线连接到对端（交换机/路由器/另一台设备）。</p>
+
+<h2 id="instance">十、本项目的实际接线</h2>
+<p>把上面的理论落到你的板子上（XCZU2CG + KSZ9031RNX）：</p>
+<table>
+  <tr><th>信号</th><th>PHY 引脚</th><th>FPGA 球位</th><th>PS 资源</th></tr>
+  <tr><td>TXD[3:0]</td><td>19/20/21/22</td><td>A18/G19/B18/C18</td><td>MIO65~68</td></tr>
+  <tr><td>TX_CTL</td><td>25</td><td>D19</td><td>MIO69</td></tr>
+  <tr><td>GTX_CLK</td><td>24</td><td>E19</td><td>MIO64</td></tr>
+  <tr><td>RXD[3:0]</td><td>27/28/31/32</td><td>D20/G21/G20/B19</td><td>MIO74/73/72/71</td></tr>
+  <tr><td>RX_CTL</td><td>33</td><td>A19</td><td>MIO75</td></tr>
+  <tr><td>RX_CLK</td><td>35</td><td>C19</td><td>MIO70</td></tr>
+  <tr><td><b>MDC</b></td><td>36</td><td>B20</td><td>MIO76</td></tr>
+  <tr><td><b>MDIO</b></td><td>37</td><td>F20</td><td>MIO77（1.5K 上拉到 3.3V）</td></tr>
+  <tr><td><b>PHY_RST</b></td><td>42</td><td>J19</td><td>MIO41（10K 上拉，低有效）</td></tr>
+</table>
+<div class="callout green">
+  <b>PHY 地址 = 4</b>（PHYAD[2:0]=100），<b>参考时钟 = 25MHz 晶振 X4</b>，<b>核心供电 1.2V</b>（VCC_1V2_S3，与 FPGA VCC_PSPLL 共轨）。这些是本项目的关键参数，驱动配置时都要用到。
+</div>
+
+<h2 id="txrx">十一、收发数据流程全解析</h2>
+<h3>发送方向（TX）</h3>
+<ol>
+  <li>应用调用 socket 接口，数据交给 <b>lwIP 协议栈</b>。</li>
+  <li>协议栈逐层加头（TCP→IP→以太网帧），算出 CRC，得到完整以太网帧。</li>
+  <li>网卡驱动把帧写入 <b>GEM 的 DMA 发送队列</b>，启动发送。</li>
+  <li><b>GEM（MAC）</b>通过 RGMII 的 TXD/TX_CTL/TX_CLK，以 125MHz 双沿把帧发给 <b>PHY</b>。</li>
+  <li><b>PHY（KSZ9031）</b>把数字比特做 PAM-5 编码，变成 4 对差分模拟信号。</li>
+  <li>信号经<b>变压器</b>隔离、耦合后，送到 <b>RJ45</b>，再经网线到达对端。</li>
+</ol>
+<h3>接收方向（RX）</h3>
+<ol>
+  <li>网线上的差分信号经 RJ45、变压器进入 <b>PHY</b>。</li>
+  <li><b>PHY</b> 做均衡、时钟恢复、解码，恢复出数字比特，通过 RGMII 的 RXD/RX_CTL/RX_CLK 发给 <b>GEM</b>。</li>
+  <li><b>GEM</b> 校验 CRC、比对 MAC 地址（不是发给本机的就丢弃），把帧通过 DMA 搬进内存。</li>
+  <li>网卡驱动把帧交给 <b>lwIP 协议栈</b>，逐层拆包、校验，最终把数据交给应用。</li>
+</ol>
+<div class="callout blue">
+  <b>一句话记牢：</b>发送是"打包下传"（封装），接收是"拆包上传"（解封装）。MAC 管帧、PHY 管比特、MDIO 管配置、变压器管隔离、RJ45 管连接。
+</div>
+
+<h2 id="debug">十二、常见故障排查</h2>
+<p>结合本项目的调试经验，按层次从低到高排查：</p>
+<table>
+  <tr><th>现象</th><th>可能原因</th><th>排查手段</th></tr>
+  <tr><td>MDIO 读回 0xFFFF</td><td>PHY 未供电/无时钟/在复位，或 MDC/MDIO 连线问题，或 MAC 侧 MDC 时钟没起</td><td>量 1.2V/3.3V、示波器看 25MHz 晶振、量 RESET_n、看 MDC 波形</td></tr>
+  <tr><td>MDIO 能读，但 link down</td><td>网线没插、对端没电、变压器/RJ45 问题</td><td>读 BMSR bit2，检查网线和连接器</td></tr>
+  <tr><td>link up 但 ping 不通</td><td>IP/子网掩码/网关配错、ARP 失败、防火墙</td><td>检查 IP 配置，抓包</td></tr>
+  <tr><td>能 ping 但应用数据错</td><td>协议栈配置、端口、校验问题</td><td>查应用层协议</td></tr>
+</table>
+
+<h2 id="glossary">十三、术语表</h2>
+<table>
+  <tr><th>术语</th><th>含义</th></tr>
+  <tr><td>MAC</td><td>媒体访问控制，数据链路层，管"帧"</td></tr>
+  <tr><td>GEM</td><td>Gigabit Ethernet MAC，Zynq UltraScale+ 里对 MAC 的称呼</td></tr>
+  <tr><td>PHY</td><td>物理层收发器，管"比特"和电信号</td></tr>
+  <tr><td>RGMII</td><td>Reduced Gigabit MII，MAC 与 PHY 之间的并行接口（4bit + DDR）</td></tr>
+  <tr><td>MDIO/MDC</td><td>管理 PHY 的两线接口（数据/时钟）</td></tr>
+  <tr><td>Clause 22</td><td>IEEE 802.3 定义的 MDIO 管理帧格式</td></tr>
+  <tr><td>自协商</td><td>PHY 自动和对端协商速率/双工</td></tr>
+  <tr><td>PAM-5</td><td>千兆以太网的五电平调制编码</td></tr>
+  <tr><td>FCS/CRC</td><td>帧校验序列，用于检测传输错误</td></tr>
+  <tr><td>lwIP</td><td>轻量级 TCP/IP 协议栈，嵌入式常用</td></tr>
+  <tr><td>Magnetics</td><td>网络变压器，隔离与耦合</td></tr>
+  <tr><td>MDI</td><td>PHY 与变压器/网线之间的介质接口（差分对）</td></tr>
+</table>
+
+<footer>
+  学习笔记 · 结合 XCZU2CG GEM3 + KSZ9031RNX 实例整理 · 用于网络通信链路原理理解与调试参考
+</footer>
+
+</div>
+</body>
+</html>
